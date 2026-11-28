@@ -1,5 +1,5 @@
 'use client';
-import { useActionState, useState } from 'react';
+import { useActionState, useRef, useState } from 'react';
 import { signup, login, sendWish, sendCashGift } from './actions';
 
 const ZONES = [
@@ -58,6 +58,71 @@ export function WishForm({ slug, requests, ownerName }) {
   const [s, act, pending] = useActionState(sendWish, null);
   const [kind, setKind] = useState('text');
   const [anon, setAnon] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [recSecs, setRecSecs] = useState(0);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [recErr, setRecErr] = useState('');
+  const fileInputRef = useRef(null);
+  const liveVideoRef = useRef(null);
+  const recorderRef = useRef(null);
+  const streamRef = useRef(null);
+  const timerRef = useRef(null);
+
+  const stopRecording = () => {
+    clearInterval(timerRef.current);
+    if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+      recorderRef.current.stop();
+    }
+    setRecording(false);
+  };
+
+  const startRecording = async () => {
+    setRecErr('');
+    setPreviewUrl('');
+    try {
+      const isVideo = kind === 'video';
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: isVideo });
+      streamRef.current = stream;
+      if (isVideo && liveVideoRef.current) {
+        liveVideoRef.current.srcObject = stream;
+        liveVideoRef.current.play().catch(() => {});
+      }
+
+      const mime = isVideo ? 'video/webm' : 'audio/webm';
+      const rec = new MediaRecorder(stream, MediaRecorder.isTypeSupported(mime) ? { mimeType: mime } : undefined);
+      const chunks = [];
+      rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+      rec.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        if (liveVideoRef.current) liveVideoRef.current.srcObject = null;
+        const blob = new Blob(chunks, { type: rec.mimeType || mime });
+        const ext = isVideo ? 'webm' : 'webm';
+        const file = new File([blob], `recorded-${kind}.${ext}`, { type: blob.type });
+        if (fileInputRef.current) {
+          const dt = new DataTransfer();
+          dt.items.add(file);
+          fileInputRef.current.files = dt.files;
+        }
+        setPreviewUrl(URL.createObjectURL(blob));
+      };
+
+      recorderRef.current = rec;
+      rec.start();
+      setRecording(true);
+      setRecSecs(0);
+      timerRef.current = setInterval(() => {
+        setRecSecs(sec => {
+          if (sec + 1 >= 60) {
+            stopRecording();
+            return 60;
+          }
+          return sec + 1;
+        });
+      }, 1000);
+    } catch {
+      setRecErr('Could not access camera/microphone. You can still upload a file below.');
+    }
+  };
 
   if (s?.ok) {
     return (
@@ -107,10 +172,37 @@ export function WishForm({ slug, requests, ownerName }) {
       )}
 
       {(kind === 'photo' || kind === 'postcard' || kind === 'voice' || kind === 'video') && (
-        <>
-          <label>Attach {kind === 'voice' ? 'voice recording' : kind === 'video' ? 'video (max 60s)' : 'photo'}</label>
-          <input name="media" type="file" accept={kind === 'voice' ? 'audio/*' : kind === 'video' ? 'video/*' : 'image/*'} />
-        </>
+        <div style={{ background: '#fcfbf8', border: '1px solid var(--line)', borderRadius: 12, padding: '.85rem', marginBottom: '.75rem' }}>
+          <label style={{ marginTop: 0 }}>
+            {kind === 'voice' ? 'Upload or record a voice note (max 60s)' : kind === 'video' ? 'Upload or record a 60s video' : 'Attach a photograph'}
+          </label>
+          {(kind === 'voice' || kind === 'video') && (
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', margin: '.45rem 0 .65rem' }}>
+              {!recording ? (
+                <button type="button" className="btn gold btn-sm" onClick={startRecording}>
+                  {kind === 'video' ? '🎥 Record Video (max 60s)' : '🎙️ Record Voice (max 60s)'}
+                </button>
+              ) : (
+                <button type="button" className="btn btn-sm" onClick={stopRecording}>
+                  ⏹ Stop Recording ({recSecs}s / 60s)
+                </button>
+              )}
+              <span className="note">or choose a file below</span>
+            </div>
+          )}
+          {recErr && <div className="err">{recErr}</div>}
+          {kind === 'video' && recording && (
+            <video ref={liveVideoRef} muted playsInline style={{ width: '100%', maxWidth: 360, borderRadius: 10, marginBottom: 8 }} />
+          )}
+          {previewUrl && !recording && (
+            kind === 'video' ? (
+              <video src={previewUrl} controls style={{ width: '100%', maxWidth: 360, borderRadius: 10, marginBottom: 8 }} />
+            ) : (
+              <audio src={previewUrl} controls style={{ width: '100%', marginBottom: 8 }} />
+            )
+          )}
+          <input ref={fileInputRef} name="media" type="file" accept={kind === 'voice' ? 'audio/*' : kind === 'video' ? 'video/*' : 'image/*'} />
+        </div>
       )}
 
       <label>2. Your message (written by you — zero AI)</label>
