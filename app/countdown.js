@@ -329,7 +329,14 @@ export function BirthdayCountdown({ birthDate, timeZone, ownerName, phase, wishC
     setRevealStage('banner');
     setDismissed(false);
     launchFireworksAndConfetti(canvasRef.current);
-    playNaturalBirthdayCelebration(() => {});
+    // Try playing a real recorded track at /audio/happy-birthday.mp3 first; fall back to Web Audio
+    try {
+      const audio = new Audio('/audio/happy-birthday.mp3');
+      audio.volume = 0.9;
+      audio.play().catch(() => playNaturalBirthdayCelebration(() => {}));
+    } catch {
+      playNaturalBirthdayCelebration(() => {});
+    }
     // §8: Show HAPPY BIRTHDAY [NAME] for ~3 seconds, then switch to "These people wished you..."
     setTimeout(() => setRevealStage('prompt'), 3000);
   };

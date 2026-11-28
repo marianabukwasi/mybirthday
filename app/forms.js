@@ -56,6 +56,7 @@ export function LoginForm() {
 
 export function WishForm({ slug, requests, ownerName }) {
   const [s, act, pending] = useActionState(sendWish, null);
+  const [kind, setKind] = useState('text');
   const [anon, setAnon] = useState(false);
 
   if (s?.ok) {
@@ -66,14 +67,38 @@ export function WishForm({ slug, requests, ownerName }) {
     );
   }
 
+  const kinds = [
+    ['text', '💌 Message'],
+    ['photo', '📸 Photo'],
+    ['postcard', '🖼️ Postcard'],
+    ['voice', '🎙️ Voice'],
+    ['video', '🎬 60s Video'],
+    ['giftcard', '🎟️ Gift Card'],
+  ];
+
   return (
     <form action={act} encType="multipart/form-data">
       <input type="hidden" name="slug" value={slug} />
+      <input type="hidden" name="kind" value={kind} />
       {s?.error && <div className="err">{s.error}</div>}
+
+      <label>1. Pick how to celebrate {ownerName}</label>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '0.35rem 0 0.75rem' }}>
+        {kinds.map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            className={kind === k ? 'btn btn-sm' : 'btn ghost btn-sm'}
+            onClick={() => setKind(k)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
       {requests.length > 0 && (
         <>
-          <label>Fulfil one of {ownerName}&apos;s birthday requests (optional)</label>
+          <label>Fulfil a birthday request (optional)</label>
           <select name="request_title">
             <option value="">— Write an open wish —</option>
             {requests.map(r => <option key={r.id} value={r.title}>{r.title}</option>)}
@@ -81,39 +106,38 @@ export function WishForm({ slug, requests, ownerName }) {
         </>
       )}
 
-      <label>How would you like to celebrate {ownerName}?</label>
-      <select name="kind">
-        <option value="text">💌 Written birthday message</option>
-        <option value="photo">📸 Photograph</option>
-        <option value="postcard">🖼️ Digital postcard</option>
-        <option value="voice">🎙️ Voice recording</option>
-        <option value="video">🎬 Short video (up to 60s)</option>
-        <option value="giftcard">🎟️ Gift card</option>
-      </select>
+      {(kind === 'photo' || kind === 'postcard' || kind === 'voice' || kind === 'video') && (
+        <>
+          <label>Attach {kind === 'voice' ? 'voice recording' : kind === 'video' ? 'video (max 60s)' : 'photo'}</label>
+          <input name="media" type="file" accept={kind === 'voice' ? 'audio/*' : kind === 'video' ? 'video/*' : 'image/*'} />
+        </>
+      )}
 
-      <label>Attach photo, voice note, or video (if selected)</label>
-      <input name="media" type="file" accept="image/*,audio/*,video/*" />
-
-      <label>Your message (written by you — zero AI)</label>
+      <label>2. Your message (written by you — zero AI)</label>
       <textarea name="message" rows={3} placeholder={`Write something genuine for ${ownerName}…`} />
 
-      <label style={{ marginTop: 10 }}>
-        <input type="checkbox" name="is_anonymous" checked={anon} onChange={e => setAnon(e.target.checked)} />
-        Send anonymously (hide my name from {ownerName})
-      </label>
-
+      <label style={{ marginTop: 12 }}>3. Your details (for your own birthday reminder)</label>
       <div className="row">
         {!anon && <div><label>Your name *</label><input name="guest_name" required={!anon} placeholder="Your name" /></div>}
-        <div><label>Your email (for your birthday reminder) *</label><input name="guest_email" type="email" required placeholder="you@example.com" /></div>
+        <div><label>Your email *</label><input name="guest_email" type="email" required placeholder="you@example.com" /></div>
       </div>
+      <div><label>Your birth date (18+) *</label><input name="guest_birth_date" type="date" required /></div>
 
-      <div className="row">
-        <div><label>Your birth date (18+) *</label><input name="guest_birth_date" type="date" required /></div>
-        <div><label>Your country (shown anonymously)</label><input name="guest_country" placeholder="e.g. Uganda, UK, USA" /></div>
-      </div>
-
-      <label>Your city (optional)</label>
-      <input name="guest_city" placeholder="e.g. Kampala, London, Stockholm" />
+      <details style={{ marginTop: 10 }}>
+        <summary style={{ cursor: 'pointer', fontSize: '.84rem', fontWeight: 700, color: 'var(--muted)' }}>
+          Optional details (Country, City, Anonymous)
+        </summary>
+        <div style={{ paddingTop: 8 }}>
+          <label>
+            <input type="checkbox" name="is_anonymous" checked={anon} onChange={e => setAnon(e.target.checked)} />
+            Send anonymously (hide my name from {ownerName})
+          </label>
+          <div className="row">
+            <div><label>Your country (shown anonymously)</label><input name="guest_country" placeholder="e.g. Uganda, UK, USA" /></div>
+            <div><label>Your city</label><input name="guest_city" placeholder="e.g. Kampala, London" /></div>
+          </div>
+        </div>
+      </details>
 
       <label style={{ marginTop: 10 }}>
         <input type="checkbox" name="license" /> I keep ownership of what I upload and allow mybirthday.life to compile it and {ownerName} to keep and share it.

@@ -39,36 +39,28 @@ export default async function RootLayout({ children }) {
             </Link>
 
             <div className="nav-group">
-              <div className="nav-label">Discover</div>
               <Link className="nav" href="/">🌍 Home</Link>
               <Link className="nav" href="/explore">✨ Explore</Link>
               <Link className="nav" href="/celebrations">🎉 Celebrations</Link>
               <Link className="nav" href="/live">🕯️ Live</Link>
-              <Link className="nav" href="/deals">🎁 Birthday Deals</Link>
+              {user ? (
+                <>
+                  <Link className="nav" href="/profile">👤 My Profile</Link>
+                  <Link className="nav" href="/notifications">
+                    🔔 Notifications {unread > 0 && <span className="badge-count">{unread}</span>}
+                  </Link>
+                  {board && <Link className="nav" href={`/b/${board.slug}`}>🎂 My Board</Link>}
+                  <form action={logout}>
+                    <button className="nav" type="submit">↩ Log out</button>
+                  </form>
+                </>
+              ) : (
+                <>
+                  <Link className="nav cta-nav" href="/signup">🎂 Create my profile</Link>
+                  <Link className="nav" href="/login">Log in</Link>
+                </>
+              )}
             </div>
-
-            {user ? (
-              <div className="nav-group">
-                <div className="nav-label">My Space</div>
-                <Link className="nav" href="/profile">👤 My Profile</Link>
-                {board && <Link className="nav" href={`/b/${board.slug}`}>🎂 My Birthday Board</Link>}
-                <Link className="nav" href="/notifications">
-                  🔔 Notifications {unread > 0 && <span className="badge-count">{unread}</span>}
-                </Link>
-                <Link className="nav" href="/wishlist">🎀 Wishlist</Link>
-                <Link className="nav" href="/memories">🎞️ Memories</Link>
-                <Link className="nav" href="/settings">⚙️ Settings</Link>
-                <form action={logout}>
-                  <button className="nav" type="submit">↩ Log out</button>
-                </form>
-              </div>
-            ) : (
-              <div className="nav-group">
-                <div className="nav-label">Join</div>
-                <Link className="nav cta-nav" href="/signup">🎂 Create my profile</Link>
-                <Link className="nav" href="/login">Log in</Link>
-              </div>
-            )}
 
             <div className="side-foot">
               <div>Pure positivity · 18+</div>

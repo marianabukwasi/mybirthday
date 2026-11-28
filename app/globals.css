@@ -6,8 +6,8 @@
   --ink: #0f172a;
   --muted: #475569;
   --light: #64748b;
-  --line: #e8edf5;
-  --bg: #fcfcfd;
+  --line: #e6e4dd;
+  --bg: #f6f5f0;
   --card: #ffffff;
   --shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
 }
@@ -148,7 +148,7 @@ a:hover { text-decoration: underline; }
 }
 
 .hero {
-  background: linear-gradient(180deg, #ffffff 0%, #f8faff 100%);
+  background: linear-gradient(180deg, #fcfbf8 0%, #f4f6fb 100%);
   border: 1px solid var(--line);
   border-radius: 26px;
   padding: 2.2rem;

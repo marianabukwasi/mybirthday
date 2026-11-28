@@ -50,6 +50,9 @@ export default async function ProfilePage() {
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <Link className="btn" href={`/b/${b.slug}`}>View My Board</Link>
+            <Link className="btn ghost" href="/wishlist">🎀 Wishlist</Link>
+            <Link className="btn ghost" href="/memories">🎞️ Memories</Link>
+            <Link className="btn ghost" href="/deals">🎁 Deals</Link>
             <Link className="btn ghost" href="/settings">⚙️ Privacy &amp; Settings</Link>
           </div>
         </div>
